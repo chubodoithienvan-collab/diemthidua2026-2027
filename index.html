@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hệ thống Thi đua Đoàn trường THPT Phạm Ngũ Lão (2026–2027)</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --primary: #1e3a8a;
+      --primary-dark: #172554;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #64748b;
+      --formula-bg: #f8fafc;
+      --dirty-bg: #fef9c3;
+      --up-color: #15803d;
+      --down-color: #b91c1c;
+      --top-bg: #dcfce7;
+      --bottom-bg: #fee2e2;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #fff;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    }
+    .brand {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand select {
+      background: #fff;
+      color: var(--primary);
+      font-weight: 700;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button {
+      border: none;
+      border-radius: 6px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: 0.15s;
+    }
+    .btn-save { background: #16a34a; color: #fff; }
+    .btn-save:hover { background: #15803d; }
+    .btn-reload { background: #3b82f6; color: #fff; }
+    .btn-reload:hover { background: #2563eb; }
+    .btn-excel { background: #0d9488; color: #fff; }
+    .btn-excel:hover { background: #0f766e; }
+    .btn-pdf { background: #dc2626; color: #fff; }
+    .btn-pdf:hover { background: #b91c1c; }
+    .btn-config { background: #475569; color: #fff; }
+    .btn-config:hover { background: #334155; }
+
+    .tabs-bar {
+      background: #e2e8f0;
+      padding: 8px 20px 0;
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: #cbd5e1;
+      color: #334155;
+      border-radius: 8px 8px 0 0;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      border-bottom: none;
+    }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      border-color: var(--border);
+    }
+
+    .subbar {
+      background: var(--surface);
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .filter-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    input[type="text"], select.filter-select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .badge-rule {
+      font-size: 12px;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .status { font-size: 12.5px; color: var(--muted); font-weight: 500; }
+
+    .grid-wrap {
+      flex: 1;
+      overflow: auto;
+      padding: 12px 20px 20px;
+    }
+    table.sheet-grid {
+      border-collapse: collapse;
+      background: var(--surface);
+      width: max-content;
+      min-width: 100%;
+      font-size: 13px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    table.sheet-grid th, table.sheet-grid td {
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      min-width: 64px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    table.sheet-grid th {
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+    td.formula-cell {
+      background: var(--formula-bg);
+      font-weight: 600;
+      color: #1e293b;
+    }
+    td.rank-top { background: var(--top-bg) !important; color: #14532d; font-weight: 700; }
+    td.rank-bottom { background: var(--bottom-bg) !important; color: #7f1d1d; font-weight: 700; }
+    td.rank-up { color: var(--up-color); font-weight: 700; }
+    td.rank-down { color: var(--down-color); font-weight: 700; }
+    td.dirty { background: var(--dirty-bg) !important; }
+    td.editable:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: -2px;
+      background: #eff6ff;
+    }
+
+    /* Modal thêm tháng */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      width: 520px;
+      max-width: 95vw;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .modal-box h3 { margin: 0 0 12px; color: var(--primary); font-size: 16px; }
+    .form-row { margin-bottom: 10px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+    .form-row input, .form-row select { padding: 7px 10px; border: 1px solid var(--border); border-radius: 6px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    /* In ấn / Xuất PDF A4 ngang gọn gàng, in được ngay trên sheet tổng hợp */
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      body { height: auto; overflow: visible; background: #fff; }
+      header, .tabs-bar, .subbar, .modal-backdrop { display: none !important; }
+      .grid-wrap { padding: 0; overflow: visible; }
+      .print-header { display: block !important; margin-bottom: 6px; }
+      table.sheet-grid { font-size: 9.5px; width: 100%; box-shadow: none; }
+      table.sheet-grid th, table.sheet-grid td { padding: 2.5px 4px; min-width: auto; }
+    }
+    .print-header { display: none; text-align: center; }
+    .print-header h2 { margin: 2px 0; font-size: 14px; text-transform: uppercase; }
+    .print-header p { margin: 0; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>📊 THI ĐUA ĐOÀN TRƯỜNG THPT PHẠM NGŨ LÃO</span>
+      <select id="monthSelect" onchange="onMonthChange()"></select>
+      <button class="btn-config" onclick="openMonthModal()">➕ Thêm / Cấu hình tháng</button>
+    </div>
+    <div class="toolbar">
+      <button class="btn-save" onclick="saveChanges()">💾 Lưu lên Google Sheet</button>
+      <button class="btn-reload" onclick="loadAllData()">🔄 Tải lại</button>
+      <button class="btn-excel" onclick="exportSummaryExcel()">📥 Xuất Excel Tổng hợp (.xlsx)</button>
+      <button class="btn-pdf" onclick="exportSummaryPDF()">🖨️ In / Xuất PDF Tổng hợp (A4)</button>
+    </div>
+  </header>
+
+  <div class="tabs-bar" id="tabsBar"></div>
+
+  <div class="subbar">
+    <div class="filter-group">
+      <input type="text" id="searchInput" placeholder="Tìm nhanh lớp (VD: A1, B5, C12)..." oninput="renderActiveSheet()" />
+      <select id="blockFilter" class="filter-select" onchange="renderActiveSheet()">
+        <option value="ALL">Tất cả khối (39 lớp)</option>
+        <option value="A">Khối A (A1–A12)</option>
+        <option value="B">Khối B (B1–B13)</option>
+        <option value="C">Khối C (C1–C14)</option>
+      </select>
+      <span class="badge-rule" title="Theo QĐ 02-QĐ/ĐTN-THPT.PNL">
+        QĐ 02: TH = [(HT×2 + NN + NK)/4] + Thưởng (Max 110) | Ưu tiên đồng hạng: NN → HT → NK
+      </span>
+    </div>
+    <div class="status" id="statusText">Sẵn sàng</div>
+  </div>
+
+  <div class="grid-wrap">
+    <div class="print-header" id="printHeader">
+      <p>BCH ĐOÀN TRƯỜNG THPT PHẠM NGŨ LÃO — NĂM HỌC 2026–2027</p>
+      <h2 id="printTitle">BẢNG TỔNG HỢP KẾT QUẢ THI ĐUA</h2>
+    </div>
+    <table class="sheet-grid" id="sheetTable"></table>
+  </div>
+
+  <!-- Modal thêm tháng mới -->
+  <div class="modal-backdrop" id="monthModal">
+    <div class="modal-box">
+      <h3>➕ Thêm hoặc cập nhật cấu hình tháng thi đua</h3>
+      <div class="form-row">
+        <label>Mã tháng (VD: 2026-12)</label>
+        <input type="text" id="newMonthKey" placeholder="2026-12" />
+      </div>
+      <div class="form-row">
+        <label>Tên hiển thị (VD: Tháng 12/2026)</label>
+        <input type="text" id="newMonthLabel" placeholder="Tháng 12/2026" />
+      </div>
+      <div class="form-row">
+        <label>URL Web App Google Apps Script của tháng này</label>
+        <input type="text" id="newMonthUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+      </div>
+      <div class="form-row">
+        <label>Tháng liền trước (để tự đối chiếu tăng/giảm bậc)</label>
+        <select id="newMonthPrev"></select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-config" onclick="closeMonthModal()">Đóng</button>
+        <button class="btn-save" onclick="saveMonthConfig()">Lưu tháng</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_MONTHS = [
+      {
+        key: '2026-10',
+        label: 'Tháng 10/2026',
+        webAppUrl: 'YOUR_GAS_WEB_APP_URL_T10',
+        prevKey: null
+      },
+      {
+        key: '2026-11',
+        label: 'Tháng 11/2026',
+        webAppUrl: 'YOUR_GAS_WEB_APP_URL_T11',
+        prevKey: '2026-10'
+      },
+      {
+        key: '2026-12',
+        label: 'Tháng 12/2026',
+        webAppUrl: 'YOUR_GAS_WEB_APP_URL_T12',
+        prevKey: '2026-11'
+      }
+    ];
+
+    const SHEETS = [
+      'ne nep',
+      'hoc tap',
+      'HĐNK',
+      'Điểm thưởng',
+      'ghi chú điểm thưởng tháng',
+      'bang tong hop diem'
+    ];
+
+    const SUMMARY_SHEET = 'bang tong hop diem';
+
+    let monthConfigs = JSON.parse(localStorage.getItem('pnl_thidua_months') || 'null') || DEFAULT_MONTHS;
+    let currentMonthKey = localStorage.getItem('pnl_thidua_active_month') || '2026-11';
+    let activeSheet = SHEETS[0];
+    let store = {};
+    let dirtyStore = {};
+
+    function parseNum(val) {
+      if (val === null || val === undefined || val === '') return NaN;
+      const n = parseFloat(String(val).replace(',', '.').trim());
+      return isNaN(n) ? NaN : n;
+    }
+
+    function formatNum(num, decimals = 2) {
+      return Number(num).toFixed(decimals).replace('.', ',');
+    }
+
+    function getMonthConfig(key = currentMonthKey) {
+      return monthConfigs.find(m => m.key === key) || monthConfigs[0];
+    }
+
+    function initMonthSelector() {
+      const sel = document.getElementById('monthSelect');
+      sel.innerHTML = '';
+      monthConfigs.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.key;
+        opt.textContent = m.label;
+        if (m.key === currentMonthKey) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function onMonthChange() {
+      currentMonthKey = document.getElementById('monthSelect').value;
+      localStorage.setItem('pnl_thidua_active_month', currentMonthKey);
+      loadAllData();
+    }
+
+    function openMonthModal() {
+      const prevSel = document.getElementById('newMonthPrev');
+      prevSel.innerHTML = '<option value="">-- Không có / Nhập tay trong Sheet --</option>';
+      monthConfigs.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m.key;
+        opt.textContent = m.label;
+        prevSel.appendChild(opt);
+      });
+      document.getElementById('monthModal').classList.add('open');
+    }
+
+    function closeMonthModal() {
+      document.getElementById('monthModal').classList.remove('open');
+    }
+
+    function saveMonthConfig() {
+      const key = document.getElementById('newMonthKey').value.trim();
+      const label = document.getElementById('newMonthLabel').value.trim();
+      const webAppUrl = document.getElementById('newMonthUrl').value.trim();
+      const prevKey = document.getElementById('newMonthPrev').value || null;
+      if (!key || !label) {
+        alert('Vui lòng nhập mã tháng và tên hiển thị.');
+        return;
+      }
+      const existingIdx = monthConfigs.findIndex(m => m.key === key);
+      const item = { key, label, webAppUrl, prevKey };
+      if (existingIdx >= 0) monthConfigs[existingIdx] = item;
+      else monthConfigs.push(item);
+
+      localStorage.setItem('pnl_thidua_months', JSON.stringify(monthConfigs));
+      currentMonthKey = key;
+      localStorage.setItem('pnl_thidua_active_month', currentMonthKey);
+      initMonthSelector();
+      closeMonthModal();
+      loadAllData();
+    }
+
+    function initTabs() {
+      const bar = document.getElementById('tabsBar');
+      bar.innerHTML = '';
+      SHEETS.forEach(name => {
+        const btn = document.createElement('button');
+        btn.className = 'tab-btn' + (name === activeSheet ? ' active' : '');
+        btn.textContent = name;
+        btn.onclick = () => {
+          activeSheet = name;
+          initTabs();
+          renderActiveSheet();
+        };
+        bar.appendChild(btn);
+      });
+    }
+
+    async function loadAllData() {
+      const cfg = getMonthConfig();
+      if (!store[currentMonthKey]) store[currentMonthKey] = {};
+      if (!dirtyStore[currentMonthKey]) dirtyStore[currentMonthKey] = {};
+
+      setStatus(`Đang tải dữ liệu ${cfg.label}...`);
+      try {
+        const res = await fetch(cfg.webAppUrl);
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Lỗi đọc dữ liệu');
+        store[currentMonthKey] = json.data;
+        dirtyStore[currentMonthKey] = {};
+        recalculateAllSheets(currentMonthKey);
+        renderActiveSheet();
+        setStatus(`Đã đồng bộ đầy đủ 6 tab cho ${cfg.label}.`);
+      } catch (err) {
+        setStatus(`Chế độ xem thử cục bộ (${cfg.label}) — kiểm tra URL Apps Script: ` + err.message);
+        if (!store[currentMonthKey][activeSheet]) {
+          store[currentMonthKey][activeSheet] = createSampleSheet(activeSheet, cfg.label);
+        }
+        recalculateAllSheets(currentMonthKey);
+        renderActiveSheet();
+      }
+    }
+
+    function createSampleSheet(sheetName, monthLabel) {
+      if (sheetName === SUMMARY_SHEET) {
+        return {
+          values: [
+            ['', '', '', '', '', '', '', '', 'BCH ĐOÀN TRƯỜNG THPT PHẠM NGŨ LÃO', '', '', '', '', '', '', '', '', '', '', ''],
+            ['', `KẾT QUẢ THI ĐUA ${monthLabel.toUpperCase()}`, '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', ''],
+            ['STT', 'Lớp', 'Tuần 1', 'Tuần 1', 'Tuần 2', 'Tuần 2', 'Tuần 3', 'Tuần 3', 'Tuần 4', 'Tuần 4', 'Tuần 5', 'Tuần 5', 'TB', 'TB', 'TB', 'Điểm thưởng', 'TH', 'Xếp hạng', 'XT Trước', 'Tăng giảm'],
+            ['STT', 'Lớp', 'HT', 'NN', 'HT', 'NN', 'HT', 'NN', 'HT', 'NN', 'HT', 'NN', 'TBHT', 'TBNN', 'HĐNK', 'Điểm thưởng', 'TH', 'Xếp hạng', 'XT Trước', 'Tăng giảm'],
+            [1, 'A1', 100, 100, 100, 100, 100, 99.7, 100, 100, 100, '', 100, 99.9, 100, 0, '', '', 7, ''],
+            [2, 'A2', 100, 100, 100, 99.0, 100, 99.7, 100, 100, 100, '', 100, 99.7, 100, 0, '', '', 12, ''],
+            [3, 'A3', 100, 98.8, 100, 95.0, 100, 99.2, 100, 98.8, 100, '', 100, 98.0, 100, 0, '', '', 23, '']
+          ],
+          formulas: Array.from({ length: 7 }, () => Array(20).fill(''))
+        };
+      }
+      return {
+        values: [
+          ['BẢNG THỐNG KÊ ' + sheetName.toUpperCase() + ' - ' + monthLabel.toUpperCase()],
+          [''],
+          ['Tuần 1', '', '', '', '', '', '', '', ''],
+          ['STT', 'Lớp', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'TB'],
+          [1, 'A1', 100, 100, 100, 100, 100, 100, '100,0'],
+          [2, 'A2', 100, 94, 100, 100, 100, 100, '99,0']
+        ],
+        formulas: Array.from({ length: 6 }, () => Array(9).fill(''))
+      };
+    }
+
+    function recalculateAllSheets(monthKey) {
+      const mData = store[monthKey];
+      if (!mData) return;
+
+      const weeklyHtByClass = {};
+      const weeklyNnByClass = {};
+      const avgHtByClass = {};
+      const avgNnByClass = {};
+      const hdnkByClass = {};
+      const bonusByClass = {};
+
+      if (mData['ne nep']) {
+        const vals = mData['ne nep'].values;
+        for (let r = 4; r < vals.length; r++) {
+          const cls = String((vals[r] && vals[r][1]) || '').trim();
+          if (!cls) continue;
+
+          const weekTbs = [];
+          const allSessionScores = [];
+          [8, 15, 22, 29, 36].forEach(tbCol => {
+            if (tbCol < vals[r].length) {
+              const dayNums = [];
+              for (let d = tbCol - 6; d < tbCol; d++) {
+                const raw = parseNum(vals[r][d]);
+                if (!isNaN(raw)) {
+                  const clamped = Math.max(0, raw);
+                  if (clamped !== raw) vals[r][d] = clamped;
+                  dayNums.push(clamped);
+                  allSessionScores.push(clamped);
+                }
+              }
+              if (dayNums.length > 0) {
+                const wAvg = dayNums.reduce((a, b) => a + b, 0) / dayNums.length;
+                vals[r][tbCol] = formatNum(wAvg, 1);
+                weekTbs.push(wAvg);
+              } else {
+                weekTbs.push(NaN);
+              }
+            }
+          });
+          weeklyNnByClass[cls] = weekTbs;
+          if (allSessionScores.length > 0) {
+            avgNnByClass[cls] = allSessionScores.reduce((a, b) => a + b, 0) / allSessionScores.length;
+          }
+        }
+      }
+
+      if (mData['hoc tap']) {
+        const vals = mData['hoc tap'].values;
+        for (let r = 4; r < vals.length; r++) {
+          const cls = String((vals[r] && vals[r][1]) || '').trim();
+          if (!cls) continue;
+
+          const weekTbs = [];
+          let totalPts = 0;
+          let totalPeriods = 0;
+          [4, 7, 10, 13, 16].forEach(tbCol => {
+            if (tbCol < vals[r].length) {
+              const pts = parseNum(vals[r][tbCol - 2]);
+              const periods = parseNum(vals[r][tbCol - 1]);
+              if (!isNaN(pts) && !isNaN(periods) && periods > 0) {
+                const wAvg = Math.max(0, (pts / periods) * 10);
+                vals[r][tbCol] = formatNum(wAvg, 1);
+                weekTbs.push(wAvg);
+                totalPts += pts;
+                totalPeriods += periods;
+              } else {
+                weekTbs.push(NaN);
+              }
+            }
+          });
+          weeklyHtByClass[cls] = weekTbs;
+          if (totalPeriods > 0) {
+            avgHtByClass[cls] = Math.max(0, (totalPts / totalPeriods) * 10);
+          }
+        }
+      }
+
+      if (mData['HĐNK']) {
+        const vals = mData['HĐNK'].values;
+        for (let r = 3; r < vals.length; r++) {
+          const cls = String((vals[r] && vals[r][0]) || '').trim();
+          if (!cls || cls.toUpperCase() === 'LỚP') continue;
+          const minus = parseNum(vals[r][1]) || 0;
+          const score = Math.max(0, 100 - minus);
+          vals[r][3] = formatNum(score, 1);
+          hdnkByClass[cls] = score;
+        }
+      }
+
+      if (mData['Điểm thưởng']) {
+        const vals = mData['Điểm thưởng'].values;
+        for (let r = 5; r < vals.length; r++) {
+          const cls = String((vals[r] && vals[r][1]) || '').trim();
+          if (!cls) continue;
+          let sumBonus = 0;
+          for (let c = 2; c <= 6; c++) {
+            const b = parseNum(vals[r][c]);
+            if (!isNaN(b)) sumBonus += b;
+          }
+          const applied = Math.min(10, Math.max(0, sumBonus));
+          if (vals[r].length > 8) vals[r][8] = formatNum(sumBonus, 1);
+          if (vals[r].length > 9) vals[r][9] = formatNum(applied, 1);
+          bonusByClass[cls] = applied;
+        }
+      }
+
+      if (mData[SUMMARY_SHEET]) {
+        const vals = mData[SUMMARY_SHEET].values;
+        const entries = [];
+
+        for (let r = 4; r < vals.length; r++) {
+          const cls = String((vals[r] && vals[r][1]) || '').trim();
+          if (!cls) continue;
+
+          if (weeklyHtByClass[cls]) {
+            [2, 4, 6, 8, 10].forEach((colIdx, wIdx) => {
+              const v = weeklyHtByClass[cls][wIdx];
+              if (!isNaN(v)) vals[r][colIdx] = formatNum(v, 1);
+            });
+          }
+          if (weeklyNnByClass[cls]) {
+            [3, 5, 7, 9, 11].forEach((colIdx, wIdx) => {
+              const v = weeklyNnByClass[cls][wIdx];
+              if (!isNaN(v)) vals[r][colIdx] = formatNum(v, 1);
+            });
+          }
+
+          if (avgHtByClass[cls] !== undefined) vals[r][12] = formatNum(avgHtByClass[cls], 1);
+          if (avgNnByClass[cls] !== undefined) vals[r][13] = formatNum(avgNnByClass[cls], 1);
+          if (hdnkByClass[cls] !== undefined) vals[r][14] = formatNum(hdnkByClass[cls], 1);
+          if (bonusByClass[cls] !== undefined) vals[r][15] = bonusByClass[cls] > 0 ? formatNum(bonusByClass[cls], 1) : '';
+
+          const ht = parseNum(vals[r][12]);
+          const nn = parseNum(vals[r][13]);
+          const nkRaw = vals[r][14];
+          const hasNk = nkRaw !== '' && nkRaw !== null && nkRaw !== undefined && !isNaN(parseNum(nkRaw));
+          const nk = hasNk ? Math.max(0, parseNum(nkRaw)) : 0;
+
+          let bonus = parseNum(vals[r][15]);
+          bonus = isNaN(bonus) ? 0 : Math.min(10, Math.max(0, bonus));
+
+          let th = NaN;
+          if (!isNaN(ht) && !isNaN(nn)) {
+            const base = hasNk
+              ? (ht * 2 + nn + nk) / 4
+              : (ht * 2 + nn) / 3;
+            th = Math.min(110, base + bonus);
+            vals[r][16] = formatNum(th, 2);
+          } else {
+            th = parseNum(vals[r][16]);
+          }
+
+          entries.push({
+            rowIndex: r,
+            cls,
+            th: isNaN(th) ? -Infinity : Number(th.toFixed(4)),
+            nn: isNaN(nn) ? -Infinity : Number(nn.toFixed(4)),
+            ht: isNaN(ht) ? -Infinity : Number(ht.toFixed(4)),
+            nk: hasNk ? Number(nk.toFixed(4)) : -Infinity
+          });
+        }
+
+        const sorted = [...entries]
+          .filter(e => e.th > -Infinity)
+          .sort((a, b) =>
+            (b.th - a.th) ||
+            (b.nn - a.nn) ||
+            (b.ht - a.ht) ||
+            (b.nk - a.nk)
+          );
+
+        const rankMap = {};
+        let rank = 1;
+        for (let i = 0; i < sorted.length; i++) {
+          if (i > 0) {
+            const prev = sorted[i - 1];
+            const curr = sorted[i];
+            const isTie =
+              prev.th === curr.th &&
+              prev.nn === curr.nn &&
+              prev.ht === curr.ht &&
+              prev.nk === curr.nk;
+            if (!isTie) rank = i + 1;
+          }
+          rankMap[sorted[i].rowIndex] = rank;
+        }
+
+        const cfg = getMonthConfig(monthKey);
+        const prevRankMap = {};
+        if (cfg.prevKey && store[cfg.prevKey] && store[cfg.prevKey][SUMMARY_SHEET]) {
+          const prevVals = store[cfg.prevKey][SUMMARY_SHEET].values;
+          for (let pr = 4; pr < prevVals.length; pr++) {
+            const pCls = String((prevVals[pr] && prevVals[pr][1]) || '').trim();
+            const pRank = parseNum(prevVals[pr] && prevVals[pr][17]);
+            if (pCls && !isNaN(pRank)) prevRankMap[pCls] = pRank;
+          }
+        }
+
+        entries.forEach(item => {
+          const r = item.rowIndex;
+          const currentRank = rankMap[r];
+          if (currentRank !== undefined) {
+            vals[r][17] = currentRank;
+          }
+
+          let prevRank = parseNum(vals[r][18]);
+          if (isNaN(prevRank) && prevRankMap[item.cls] !== undefined) {
+            prevRank = prevRankMap[item.cls];
+            vals[r][18] = prevRank;
+          }
+
+          if (currentRank !== undefined && !isNaN(prevRank)) {
+            const diff = prevRank - currentRank;
+            vals[r][19] = diff > 0 ? `+${diff}` : `${diff}`;
+          } else {
+            vals[r][19] = '';
+          }
+        });
+      }
+    }
+
+    function renderActiveSheet() {
+      const table = document.getElementById('sheetTable');
+      const sheetObj = store[currentMonthKey] && store[currentMonthKey][activeSheet];
+      if (!sheetObj) {
+        table.innerHTML = '<tr><td>Không có dữ liệu</td></tr>';
+        return;
+      }
+
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+      const block = document.getElementById('blockFilter').value;
+      const vals = sheetObj.values;
+      const forms = sheetObj.formulas || [];
+      const sheetDirty = (dirtyStore[currentMonthKey] && dirtyStore[currentMonthKey][activeSheet]) || {};
+
+      const headerCutoff = activeSheet === 'HĐNK' ? 3 : (activeSheet === 'Điểm thưởng' ? 5 : 4);
+      const classColIdx = activeSheet === 'HĐNK' ? 0 : 1;
+
+      let html = '';
+      for (let r = 0; r < vals.length; r++) {
+        const rowVals = vals[r] || [];
+        const className = String(rowVals[classColIdx] || '').trim();
+
+        if (r >= headerCutoff && className) {
+          if (keyword && !className.toLowerCase().includes(keyword)) continue;
+          if (block !== 'ALL' && !className.toUpperCase().startsWith(block)) continue;
+        }
+
+        html += '<tr>';
+        for (let c = 0; c < rowVals.length; c++) {
+          const rawVal = rowVals[c] ?? '';
+          const formulaStr = (forms[r] && forms[r][c]) || '';
+          const isFormula = String(formulaStr).startsWith('=');
+          const isHeader = r < headerCutoff;
+          const key = `${r}_${c}`;
+          const isDirty = Object.prototype.hasOwnProperty.call(sheetDirty, key);
+
+          const isAutoCalculated =
+            (activeSheet === 'ne nep' && [0, 1, 8, 15, 22, 29, 36].includes(c)) ||
+            (activeSheet === 'hoc tap' && [0, 1, 4, 7, 10, 13, 16].includes(c)) ||
+            (activeSheet === 'HĐNK' && [0, 3].includes(c)) ||
+            (activeSheet === 'Điểm thưởng' && [0, 1, 8, 9].includes(c)) ||
+            (activeSheet === SUMMARY_SHEET && [0, 1, 16, 17, 19].includes(c));
+
+          if (isHeader) {
+            html += `<th>${escapeHtml(String(rawVal))}</th>`;
+          } else if (isFormula || isAutoCalculated) {
+            let extraClass = 'formula-cell';
+            if (activeSheet === SUMMARY_SHEET && c === 17) {
+              const rk = parseNum(rawVal);
+              if (rk >= 1 && rk <= 5) extraClass += ' rank-top';
+              else if (rk >= 37) extraClass += ' rank-bottom';
+            }
+            if (activeSheet === SUMMARY_SHEET && c === 19) {
+              const s = String(rawVal);
+              if (s.startsWith('+') || parseNum(s) > 0) extraClass += ' rank-up';
+              else if (s.startsWith('-') || parseNum(s) < 0) extraClass += ' rank-down';
+            }
+            if (isDirty) extraClass += ' dirty';
+            html += `<td class="${extraClass}" title="${escapeHtml(formulaStr || 'Tự động tính theo QĐ 02')}">${escapeHtml(String(rawVal))}</td>`;
+          } else {
+            html += `<td class="editable${isDirty ? ' dirty' : ''}" contenteditable="true" data-r="${r}" data-c="${c}" onblur="onCellCommit(this)" onkeydown="onCellKeyDown(event, this)">${escapeHtml(String(rawVal))}</td>`;
+          }
+        }
+        html += '</tr>';
+      }
+      table.innerHTML = html;
+    }
+
+    function onCellCommit(td) {
+      const r = parseInt(td.dataset.r, 10);
+      const c = parseInt(td.dataset.c, 10);
+      const newVal = td.textContent.trim();
+      const oldVal = String(store[currentMonthKey][activeSheet].values[r][c] ?? '').trim();
+
+      if (newVal !== oldVal) {
+        const num = parseNum(newVal);
+        const finalVal = (newVal !== '' && !isNaN(num)) ? num : newVal;
+        store[currentMonthKey][activeSheet].values[r][c] = finalVal;
+        if (!dirtyStore[currentMonthKey][activeSheet]) dirtyStore[currentMonthKey][activeSheet] = {};
+        dirtyStore[currentMonthKey][activeSheet][`${r}_${c}`] = finalVal;
+
+        recalculateAllSheets(currentMonthKey);
+        renderActiveSheet();
+        setStatus(`Đã cập nhật & tự tính lại theo QĐ 02. Nhấn "Lưu lên Google Sheet" để đồng bộ.`);
+      }
+    }
+
+    function onCellKeyDown(e, td) {
+      const r = parseInt(td.dataset.r, 10);
+      const c = parseInt(td.dataset.c, 10);
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        e.preventDefault();
+        td.blur();
+        const nextRow = e.key === 'Enter' ? r + 1 : r;
+        const nextCol = e.key === 'Tab' ? c + 1 : c;
+        const nextCell = document.querySelector(`td.editable[data-r="${nextRow}"][data-c="${nextCol}"]`);
+        if (nextCell) nextCell.focus();
+      }
+    }
+
+    async function saveChanges() {
+      const cfg = getMonthConfig();
+      const sheetDirty = (dirtyStore[currentMonthKey] && dirtyStore[currentMonthKey][activeSheet]) || {};
+      const updates = Object.entries(sheetDirty).map(([key, value]) => {
+        const [r, c] = key.split('_').map(Number);
+        return { row: r + 1, col: c + 1, value };
+      });
+
+      if (!updates.length) {
+        setStatus('Không có thay đổi mới nào để lưu.');
+        return;
+      }
+
+      setStatus(`Đang lưu ${updates.length} ô của ${cfg.label} lên Google Sheet...`);
+      try {
+        const res = await fetch(cfg.webAppUrl, {
+          method: 'POST',
+          body: JSON.stringify({ sheetName: activeSheet, updates })
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error);
+        store[currentMonthKey][activeSheet] = { values: json.values, formulas: json.formulas };
+        delete dirtyStore[currentMonthKey][activeSheet];
+        recalculateAllSheets(currentMonthKey);
+        renderActiveSheet();
+        setStatus(`Đã lưu thành công lên ${cfg.label}!`);
+      } catch (err) {
+        setStatus('Lỗi khi lưu: ' + err.message);
+      }
+    }
+
+    // Chỉ xuất riêng sheet 'bang tong hop diem', thiết lập khổ A4 ngang vừa khít 1 trang, kèm công thức Excel
+    function exportSummaryExcel() {
+      const cfg = getMonthConfig();
+      const mData = store[currentMonthKey] || {};
+      const sumObj = mData[SUMMARY_SHEET];
+      if (!sumObj || !sumObj.values) {
+        alert('Chưa có dữ liệu của sheet bang tong hop diem.');
+        return;
+      }
+
+      const vals = sumObj.values;
+      const forms = sumObj.formulas || [];
+      const ws = XLSX.utils.aoa_to_sheet(vals);
+
+      for (let r = 0; r < vals.length; r++) {
+        for (let c = 0; c < (vals[r] || []).length; c++) {
+          const f = forms[r] && forms[r][c];
+          if (typeof f === 'string' && f.startsWith('=')) {
+            const cellAddr = XLSX.utils.encode_cell({ r, c });
+            const rawVal = vals[r][c];
+            const numVal = parseNum(rawVal);
+            ws[cellAddr] = {
+              t: !isNaN(numVal) ? 'n' : 's',
+              v: !isNaN(numVal) ? numVal : String(rawVal ?? ''),
+              f: f.slice(1)
+            };
+          }
+        }
+      }
+
+      // Cấu hình trang in khổ A4 ngang gọn 1 trang
+      ws['!pageSetup'] = {
+        paperSize: 9, // A4
+        orientation: 'landscape',
+        fitToWidth: 1,
+        fitToHeight: 1
+      };
+      ws['!sheetPr'] = { pageSetUpPr: { fitToPage: true } };
+
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Bang_Tong_Hop_A4');
+      XLSX.writeFile(wb, `Bang_Tong_Hop_${currentMonthKey}_A4_Ngang.xlsx`);
+      setStatus(`Đã xuất file Excel sheet Tổng hợp (${cfg.label}) khổ A4 ngang.`);
+    }
+
+    // Chuyển ngay về sheet 'bang tong hop diem' và in/xuất PDF khổ A4 ngang
+    function exportSummaryPDF() {
+      const cfg = getMonthConfig();
+      if (activeSheet !== SUMMARY_SHEET) {
+        activeSheet = SUMMARY_SHEET;
+        initTabs();
+        renderActiveSheet();
+      }
+      document.getElementById('printTitle').textContent =
+        `BẢNG TỔNG HỢP KẾT QUẢ THI ĐUA — ${cfg.label.toUpperCase()}`;
+      window.print();
+    }
+
+    function setStatus(msg) {
+      document.getElementById('statusText').textContent = msg;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    initMonthSelector();
+    initTabs();
+    loadAllData();
+  </script>
+</body>
+</html>
